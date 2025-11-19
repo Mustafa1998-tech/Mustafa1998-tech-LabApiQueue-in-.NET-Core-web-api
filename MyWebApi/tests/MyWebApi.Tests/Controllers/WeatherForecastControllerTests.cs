@@ -1,6 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Moq;
+using MyWebApi.Controllers;
+using MyWebApi.Services;
+using MyWebApi.DTOs;
+using MyWebApi.Models;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Xunit;
@@ -17,39 +22,44 @@ namespace MyWebApi.Tests.Controllers
         {
             _mockService = new Mock<IWeatherService>();
             _mockLogger = new Mock<ILogger<WeatherForecastController>>();
-            _controller = new WeatherForecastController(_mockService.Object, _mockLogger.Object);
+            _controller = new WeatherForecastController(_mockService.Object);
         }
 
         [Fact]
-        public async Task GetWeatherForecast_ReturnsOkResult_WithWeatherForecasts()
+        public async Task Get_ReturnsOkResult_WithWeatherForecasts()
         {
             // Arrange
-            var weatherForecasts = new List<WeatherForecast>
+            var weatherForecasts = new List<WeatherForecastDto>
             {
-                new WeatherForecast { Date = DateTime.Now, TemperatureC = 25, Summary = "Sunny" }
+                new WeatherForecastDto { Date = DateTime.Now, TemperatureC = 25, Summary = "Sunny" }
             };
             _mockService.Setup(service => service.GetWeatherForecastsAsync()).ReturnsAsync(weatherForecasts);
 
             // Act
-            var result = await _controller.GetWeatherForecast();
+            var result = await _controller.Get();
 
             // Assert
-            var okResult = Assert.IsType<OkObjectResult>(result);
+            var actionResult = Assert.IsType<ActionResult<IEnumerable<WeatherForecastDto>>>(result);
+            var okResult = Assert.IsType<OkObjectResult>(actionResult.Result);
             var returnForecasts = Assert.IsAssignableFrom<IEnumerable<WeatherForecastDto>>(okResult.Value);
             Assert.Single(returnForecasts);
         }
 
         [Fact]
-        public async Task GetWeatherForecast_ReturnsNotFound_WhenNoForecasts()
+        public async Task Get_ReturnsOkResult_WhenNoForecasts()
         {
             // Arrange
-            _mockService.Setup(service => service.GetWeatherForecastsAsync()).ReturnsAsync(new List<WeatherForecast>());
+            var weatherForecasts = new List<WeatherForecastDto>();
+            _mockService.Setup(service => service.GetWeatherForecastsAsync()).ReturnsAsync(weatherForecasts);
 
             // Act
-            var result = await _controller.GetWeatherForecast();
+            var result = await _controller.Get();
 
             // Assert
-            Assert.IsType<NotFoundResult>(result);
+            var actionResult = Assert.IsType<ActionResult<IEnumerable<WeatherForecastDto>>>(result);
+            var okResult = Assert.IsType<OkObjectResult>(actionResult.Result);
+            var returnForecasts = Assert.IsAssignableFrom<IEnumerable<WeatherForecastDto>>(okResult.Value);
+            Assert.Empty(returnForecasts);
         }
 
         // Additional tests for other endpoints can be added here
